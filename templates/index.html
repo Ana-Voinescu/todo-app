@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TODO List</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>TODO List</h1>
+      <button id="add-btn" class="btn-add">+</button>
+    </div>
+
+    <div id="add-row" class="add-row hidden">
+      <input id="new-task-input" type="text" placeholder="Type a task..." />
+      <button id="confirm-add-btn" class="btn-confirm">Add</button>
+    </div>
+
+    <ul id="task-list"></ul>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
