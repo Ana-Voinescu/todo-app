@@ -1,20 +1,20 @@
-import json
 import uuid
 from datetime import datetime
+import mysql.connector
 from flask import Flask, jsonify, request, render_template
 
 app = Flask(__name__)
-DATA_FILE = "data/tasks.json"
+
+DB_CONFIG = {
+    "host": "localhost",
+    "user": "root",
+    "password": "Aa123456!",
+    "database": "todo_app"
+}
 
 
-def read_tasks():
-    with open(DATA_FILE, "r") as f:
-        return json.load(f)
-
-
-def write_tasks(tasks):
-    with open(DATA_FILE, "w") as f:
-        json.dump(tasks, f, indent=2)
+def get_db():
+    return mysql.connector.connect(**DB_CONFIG)
 
 
 @app.route("/")
@@ -24,7 +24,15 @@ def index():
 
 @app.route("/api/tasks", methods=["GET"])
 def get_tasks():
-    return jsonify(read_tasks())
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT id, text, created_at FROM tasks")
+    tasks = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    for task in tasks:
+        task["created_at"] = task["created_at"].isoformat()
+    return jsonify(tasks)
 
 
 @app.route("/api/tasks", methods=["POST"])
@@ -33,14 +41,21 @@ def add_task():
     text = data.get("text", "").strip()
     if not text:
         return jsonify({"error": "Text is required"}), 400
-    tasks = read_tasks()
     task = {
         "id": str(uuid.uuid4())[:8],
         "text": text,
-        "created_at": datetime.now().isoformat()
+        "created_at": datetime.now().replace(microsecond=0)
     }
-    tasks.append(task)
-    write_tasks(tasks)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO tasks (id, text, created_at) VALUES (%s, %s, %s)",
+        (task["id"], task["text"], task["created_at"])
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    task["created_at"] = task["created_at"].isoformat()
     return jsonify(task), 201
 
 
@@ -50,22 +65,34 @@ def update_task(task_id):
     text = data.get("text", "").strip()
     if not text:
         return jsonify({"error": "Text is required"}), 400
-    tasks = read_tasks()
-    for task in tasks:
-        if task["id"] == task_id:
-            task["text"] = text
-            write_tasks(tasks)
-            return jsonify(task)
-    return jsonify({"error": "Task not found"}), 404
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("UPDATE tasks SET text=%s WHERE id=%s", (text, task_id))
+    conn.commit()
+    if cursor.rowcount == 0:
+        cursor.close()
+        conn.close()
+        return jsonify({"error": "Task not found"}), 404
+    cursor.execute("SELECT id, text, created_at FROM tasks WHERE id=%s", (task_id,))
+    task = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    task["created_at"] = task["created_at"].isoformat()
+    return jsonify(task)
 
 
 @app.route("/api/tasks/<task_id>", methods=["DELETE"])
 def delete_task(task_id):
-    tasks = read_tasks()
-    updated = [t for t in tasks if t["id"] != task_id]
-    if len(updated) == len(tasks):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM tasks WHERE id=%s", (task_id,))
+    conn.commit()
+    if cursor.rowcount == 0:
+        cursor.close()
+        conn.close()
         return jsonify({"error": "Task not found"}), 404
-    write_tasks(updated)
+    cursor.close()
+    conn.close()
     return jsonify({"success": True})
 
 

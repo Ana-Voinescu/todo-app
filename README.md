@@ -1,6 +1,6 @@
 # TODO List App
 
-A simple local TODO list app built with Python (Flask) on the backend and vanilla HTML/CSS/JavaScript on the frontend. No external database — tasks are stored in a plain JSON file.
+A simple local TODO list app built with Python (Flask) on the backend and vanilla HTML/CSS/JavaScript on the frontend. Tasks are persisted in a local MySQL database.
 
 ---
 
@@ -10,7 +10,7 @@ A simple local TODO list app built with Python (Flask) on the backend and vanill
 - Add a new task via the `+` button
 - Update a task inline with the **Update** button
 - Delete a task with the **Delete** button
-- Changes persist across page reloads (stored in `data/tasks.json`)
+- Changes persist across page reloads (stored in MySQL)
 
 ---
 
@@ -18,8 +18,6 @@ A simple local TODO list app built with Python (Flask) on the backend and vanill
 
 ```
 todo-app/
-├── data/
-│   └── tasks.json        # flat-file database
 ├── templates/
 │   └── index.html        # main HTML page
 ├── static/
@@ -33,11 +31,11 @@ todo-app/
 
 ## Tech Stack
 
-| Layer    | Technology                        |
-|----------|-----------------------------------|
-| Backend  | Python 3 + Flask                  |
-| Storage  | JSON file (`data/tasks.json`)     |
-| Frontend | HTML + CSS + vanilla JavaScript   |
+| Layer    | Technology                            |
+|----------|---------------------------------------|
+| Backend  | Python 3 + Flask                      |
+| Storage  | MySQL 8 (local)                       |
+| Frontend | HTML + CSS + vanilla JavaScript       |
 | Tests    | Python `unittest` + Flask test client |
 
 ---
@@ -47,16 +45,32 @@ todo-app/
 ### 1. Install dependencies
 
 ```bash
-pip install flask
+pip install flask mysql-connector-python
 ```
 
-### 2. Start the server
+### 2. Set up MySQL
+
+Create the database and table in MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS todo_app;
+USE todo_app;
+CREATE TABLE IF NOT EXISTS tasks (
+  id VARCHAR(8) PRIMARY KEY,
+  text TEXT NOT NULL,
+  created_at DATETIME NOT NULL
+);
+```
+
+Update the `DB_CONFIG` in `server.py` with your MySQL credentials.
+
+### 3. Start the server
 
 ```bash
 python server.py
 ```
 
-### 3. Open in browser
+### 4. Open in browser
 
 ```
 http://localhost:5000
@@ -91,7 +105,7 @@ http://localhost:5000
 python -m unittest test_server.py -v
 ```
 
-Tests use a temporary `data/test_tasks.json` file and clean up after themselves — the real `tasks.json` is never touched.
+Tests run against a dedicated `todo_app_test` MySQL database that is created before the suite and dropped after. The real `todo_app` database is never touched.
 
 ### What is tested
 

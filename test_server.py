@@ -1,22 +1,61 @@
-import json
-import os
 import unittest
+import mysql.connector
 import server
 
-TEST_DATA_FILE = "data/test_tasks.json"
+TEST_DB = "todo_app_test"
 
 
 class TestTaskAPI(unittest.TestCase):
 
+    @classmethod
+    def setUpClass(cls):
+        conn = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password="Aa123456!"
+        )
+        cursor = conn.cursor()
+        cursor.execute(f"CREATE DATABASE IF NOT EXISTS {TEST_DB}")
+        conn.commit()
+        cursor.close()
+        conn.close()
+        server.DB_CONFIG = {**server.DB_CONFIG, "database": TEST_DB}
+
+    @classmethod
+    def tearDownClass(cls):
+        conn = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password="Aa123456!"
+        )
+        cursor = conn.cursor()
+        cursor.execute(f"DROP DATABASE IF EXISTS {TEST_DB}")
+        conn.commit()
+        cursor.close()
+        conn.close()
+
     def setUp(self):
-        server.DATA_FILE = TEST_DATA_FILE
-        with open(TEST_DATA_FILE, "w") as f:
-            json.dump([], f)
+        conn = mysql.connector.connect(**server.DB_CONFIG)
+        cursor = conn.cursor()
+        cursor.execute("DROP TABLE IF EXISTS tasks")
+        cursor.execute(
+            "CREATE TABLE tasks ("
+            "id VARCHAR(8) PRIMARY KEY, "
+            "text TEXT NOT NULL, "
+            "created_at DATETIME NOT NULL)"
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
         self.client = server.app.test_client()
 
     def tearDown(self):
-        if os.path.exists(TEST_DATA_FILE):
-            os.remove(TEST_DATA_FILE)
+        conn = mysql.connector.connect(**server.DB_CONFIG)
+        cursor = conn.cursor()
+        cursor.execute("DROP TABLE IF EXISTS tasks")
+        conn.commit()
+        cursor.close()
+        conn.close()
 
     def test_get_tasks_empty(self):
         res = self.client.get("/api/tasks")
