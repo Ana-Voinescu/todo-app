@@ -1,15 +1,19 @@
 import uuid
+import os
 from datetime import datetime
 import mysql.connector
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request, render_template
+
+load_dotenv()
 
 app = Flask(__name__)
 
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "Aa123456!",
-    "database": "todo_app"
+    "host": os.getenv("DB_HOST"),
+    "user": os.getenv("DB_USER"),
+    "password": os.getenv("DB_PASSWORD"),
+    "database": os.getenv("DB_NAME")
 }
 
 

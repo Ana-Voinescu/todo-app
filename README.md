@@ -48,7 +48,26 @@ todo-app/
 pip install flask mysql-connector-python
 ```
 
-### 2. Set up MySQL
+### 2. Set up your credentials
+
+Copy the example env file and fill in your own MySQL password:
+
+```bash
+cp .env.example .env
+```
+
+Then open `.env` and set your values:
+
+```
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_mysql_password_here
+DB_NAME=todo_app
+```
+
+> `.env` is gitignored — your password never gets pushed to GitHub.
+
+### 3. Set up MySQL
 
 Create the database and table in MySQL:
 
@@ -62,15 +81,13 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 ```
 
-Update the `DB_CONFIG` in `server.py` with your MySQL credentials.
-
-### 3. Start the server
+### 4. Start the server
 
 ```bash
 python server.py
 ```
 
-### 4. Open in browser
+### 5. Open in browser
 
 ```
 http://localhost:5000

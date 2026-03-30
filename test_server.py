@@ -1,6 +1,10 @@
+import os
 import unittest
 import mysql.connector
+from dotenv import load_dotenv
 import server
+
+load_dotenv()
 
 TEST_DB = "todo_app_test"
 
@@ -10,9 +14,9 @@ class TestTaskAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         conn = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="Aa123456!"
+            host=os.getenv("DB_HOST"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD")
         )
         cursor = conn.cursor()
         cursor.execute(f"CREATE DATABASE IF NOT EXISTS {TEST_DB}")
@@ -24,9 +28,9 @@ class TestTaskAPI(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         conn = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="Aa123456!"
+            host=os.getenv("DB_HOST"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD")
         )
         cursor = conn.cursor()
         cursor.execute(f"DROP DATABASE IF EXISTS {TEST_DB}")
